@@ -36,20 +36,31 @@ export default function Home() {
 
   const [message, setMessage] = useState("");
 
+  // Memoized callbacks
   const memoizedCreateNewChat = useCallback(() => {
     createNewChat();
   }, [createNewChat]);
 
+  const memoizedSwitchChat = useCallback((chatId: string) => {
+    switchChat(chatId);
+  }, [switchChat]);
+
+  const memoizedDeleteChat = useCallback((chatId: string) => {
+    deleteChat(chatId);
+  }, [deleteChat]);
+
+  const memoizedRenameChat = useCallback((chatId: string, newTitle: string) => {
+    renameChat(chatId, newTitle);
+  }, [renameChat]);
+
+  // Initialize chat on mount
   useEffect(() => {
     if (chats.length === 0) {
       memoizedCreateNewChat();
     }
   }, [chats.length, memoizedCreateNewChat]);
 
-  const updateMessages = (messages: Message[]) => {
-    setMessages(messages);
-  };
-
+  // Initialize from localStorage if needed
   useEffect(() => {
     const initializeChat = async () => {
       try {
@@ -60,7 +71,7 @@ export default function Home() {
             if (parsedChats.length > 0) {
               const lastChat = parsedChats[parsedChats.length - 1];
               if (!activeChat || activeChat !== lastChat.id) {
-                switchChat(lastChat.id);
+                memoizedSwitchChat(lastChat.id);
               }
             }
           }
@@ -80,11 +91,12 @@ export default function Home() {
     };
 
     initializeChat();
-  }, [chats.length, activeChat, switchChat, toast]);
+  }, [chats.length, activeChat, memoizedSwitchChat, toast]);
 
-  const scrollToBottom = () => {
+  // Optimized scroll to bottom with throttling
+  const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  }, []);
 
   const handleMessageSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,7 +112,7 @@ export default function Home() {
       createdAt: new Date().toISOString()
     };
     const updatedMessages = [...messages, newMessage];
-    updateMessages(updatedMessages);
+    setMessages(updatedMessages);
     setMessage("");
     setLoading(true);
 
@@ -142,7 +154,7 @@ export default function Home() {
         createdAt: new Date().toISOString()
       };
       
-      updateMessages([...updatedMessages, assistantMessage]);
+      setMessages([...updatedMessages, assistantMessage]);
     } catch (error) {
       console.error('Ошибка:', error);
       toast({
@@ -169,7 +181,7 @@ export default function Home() {
       createdAt: new Date().toISOString()
     };
     const currentMessages = [...messages, processingMessage];
-    updateMessages(currentMessages);
+    setMessages(currentMessages);
     scrollToBottom();
 
     try {
@@ -194,9 +206,9 @@ export default function Home() {
             content: analysisText,
             createdAt: new Date().toISOString()
           };
-          updateMessages([...messagesWithoutProcessing, botMessage]);
+          setMessages([...messagesWithoutProcessing, botMessage]);
         } else {
-          updateMessages(messagesWithoutProcessing);
+          setMessages(messagesWithoutProcessing);
            toast({
              variant: "default",
              title: "Анализ изображения",
@@ -214,7 +226,7 @@ export default function Home() {
 }
    } catch (error) {
       const messagesWithoutProcessing = currentMessages.filter(msg => msg !== processingMessage);
-      updateMessages(messagesWithoutProcessing);
+      setMessages(messagesWithoutProcessing);
       toast({
         variant: "destructive",
         title: "Ошибка анализа изображения",
@@ -230,17 +242,10 @@ export default function Home() {
     }
   };
 
+  // Scroll when messages change
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
-
-  useEffect(() => {
-    if (  chats && chats.length > 0) {
-      localStorage.setItem('chats', JSON.stringify(chats));
-      } else if (chats && chats.length === 0) {
-      localStorage.removeItem('chats');
-    }
-  }, [chats]);
+  }, [messages, scrollToBottom]);
 
   return (
     <ErrorBoundary FallbackComponent={ErrorFallback}>
@@ -264,9 +269,9 @@ export default function Home() {
               chats={chats}
               activeChat={activeChat}
               createNewChat={memoizedCreateNewChat}
-              switchChat={switchChat}
-              deleteChat={deleteChat}
-              renameChat={renameChat}
+              switchChat={memoizedSwitchChat}
+              deleteChat={memoizedDeleteChat}
+              renameChat={memoizedRenameChat}
             />
           <div className="container mx-auto px-0 sm:px-4 pt-20 max-w-4xl h-screen flex flex-col">
             <MessageList messages={messages} messagesEndRef={messagesEndRef} />

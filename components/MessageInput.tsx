@@ -1,5 +1,5 @@
 // project/components/MessageInput.tsx
-import React, { ChangeEvent, KeyboardEvent, FormEvent } from "react";
+import React, { ChangeEvent, KeyboardEvent, FormEvent, memo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Download, ArrowBigUp } from "lucide-react";
@@ -9,45 +9,40 @@ interface MessageInputProps {
   loading: boolean;
   fileInputRef: React.RefObject<HTMLInputElement>;
   onMessageChange: (value: string) => void;
-  onSubmit: (e: FormEvent) => void; // Changed type to FormEvent for form submission
+  onSubmit: (e: FormEvent) => void;
   onImageUpload: (e: ChangeEvent<HTMLInputElement>) => void;
 }
 
-export function MessageInput({
+export const MessageInput = memo(({
   message,
   loading,
   fileInputRef,
   onMessageChange,
   onSubmit,
   onImageUpload
-}: MessageInputProps) {
+}: MessageInputProps) => {
 
-  const handleTextareaKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleTextareaKeyDown = useCallback((e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      // We need to cast the event to FormEvent or create a synthetic one
-      // For simplicity, let's assume onSubmit can handle the event source if needed,
-      // or we pass necessary data directly. Here, we just call onSubmit.
-      // A more robust way might involve passing the form element itself or specific data.
-      onSubmit(e as unknown as FormEvent); // Cast event type, might need adjustment based on onSubmit's needs
+      onSubmit(e as unknown as FormEvent);
     }
-  };
+  }, [onSubmit]);
 
-  const handleTextareaInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
+  const handleTextareaInput = useCallback((e: React.FormEvent<HTMLTextAreaElement>) => {
     const target = e.target as HTMLTextAreaElement;
-    target.style.height = 'auto'; // Reset height to recalculate
-    target.style.height = `${Math.min(target.scrollHeight, 200)}px`; // Set new height, capped at 200px
-    onMessageChange(target.value); // Update message state in parent
-  };
+    target.style.height = 'auto';
+    target.style.height = `${Math.min(target.scrollHeight, 200)}px`;
+    onMessageChange(target.value);
+  }, [onMessageChange]);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = useCallback((e: FormEvent) => {
     onSubmit(e);
-    // Reset textarea height after submit
     const textarea = document.querySelector('textarea');
     if (textarea) {
       textarea.style.height = 'auto';
     }
-  };
+  }, [onSubmit]);
 
 
   return (
@@ -80,15 +75,15 @@ export function MessageInput({
           className="hidden"
           accept="image/*"
           onChange={onImageUpload}
-          disabled={loading} // Disable upload when loading
+          disabled={loading}
         />
 
         {/* Textarea */}
         <div className="flex-1 relative">
           <textarea
             value={message}
-            onChange={(e) => onMessageChange(e.target.value)} // Use direct onChange for state update
-            onInput={handleTextareaInput} // Use onInput for auto-resize
+            onChange={(e) => onMessageChange(e.target.value)}
+            onInput={handleTextareaInput}
             placeholder="Напишите сообщение..."
             className="w-full min-h-[44px] max-h-[200px] bg-gray-800/80 backdrop-blur-sm text-white rounded-xl pl-4 pr-4 py-2.5 text-sm leading-snug focus:outline-none focus:ring-2 focus:ring-blue-500/50 border-[0.5px] border-gray-700/50 hover:border-blue-500/30 transition-all resize-none shadow-md overflow-y-auto placeholder:text-gray-500"
             rows={1}
@@ -96,9 +91,9 @@ export function MessageInput({
             style={{ 
               height: 'auto', 
               overflowY: 'hidden',
-              lineHeight: '1.5rem' // Better line height for alignment
+              lineHeight: '1.5rem'
             }}
-            disabled={loading} // Disable textarea when loading
+            disabled={loading}
           />
         </div>
 
@@ -122,4 +117,6 @@ export function MessageInput({
       </div>
     </form>
   );
-}
+});
+
+MessageInput.displayName = "MessageInput";
