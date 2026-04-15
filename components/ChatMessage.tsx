@@ -1,3 +1,4 @@
+import React, { memo, useCallback } from "react";
 import { Bot, User, AlertCircle, Copy } from "lucide-react";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
 import { useToast } from "@/hooks/use-toast";
@@ -8,8 +9,10 @@ import logger from "@/lib/logger";
 type MessageRole = 'user' | 'assistant' | 'system' | 'bot';
 
 export type Message = {
+  id: string;
   role: MessageRole;
   content: string;
+  createdAt?: string;
 };
 
 interface ErrorFallbackProps {
@@ -47,21 +50,26 @@ interface ChatMessageProps {
   message: Message;
 }
 
-export function ChatMessage({ message }: ChatMessageProps) {
+export const ChatMessage = memo(({ message }: ChatMessageProps) => {
   const { toast } = useToast();
   const { role, content } = message;
   const isUser = role === 'user';
   const isSystem = role === 'system';
   const isBot = role === 'assistant' || role === 'bot';
 
-  const handleCopy = (e: React.MouseEvent) => {
+  const handleCopy = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     navigator.clipboard.writeText(content);
     toast({
       description: "Текст скопирован",
       duration: 1500
     });
-  };
+  }, [content, toast]);
+
+  const formattedTime = React.useMemo(() => {
+    if (!message.createdAt) return new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    return new Date(message.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+  }, [message.createdAt]);
 
   return (
     <div className={`
@@ -97,7 +105,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
       />
 
       <div className={`flex items-center gap-2 mt-2 text-xs text-gray-500 ${isUser ? 'justify-end' : 'justify-start'}`}>
-        <span>{new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+        <span>{formattedTime}</span>
         {isBot && (
           <button
             onClick={handleCopy}
@@ -111,4 +119,6 @@ export function ChatMessage({ message }: ChatMessageProps) {
       </div>
     </div>
   );
-}
+});
+
+ChatMessage.displayName = "ChatMessage";
